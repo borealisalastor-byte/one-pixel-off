@@ -40,6 +40,14 @@ Two CNNs saw the same 8,000 training tiles in the same order. For each presentat
 
 Under strong haze, the standard model averaged **85.6% confidence at 20.2% accuracy**. Augmentation helped with haze and blur, but cost 6.2 percentage points on clean images. For mild occlusion, the standard model was more accurate (77.5% versus 67.5%). [All severity levels and counts](metrics.csv)
 
+## Beyond one seed
+
+The table above is one training seed and one split. `benchmark.py` repeats the same protocol on three seeds and a second domain (Fashion-MNIST lifted to RGB), with 2,000-resample bootstrap intervals; `benchmark/results.md` holds the full table and `scripts/plot_benchmark.py` draws it.
+
+Three things the single run cannot show: strong-haze accuracy on EuroSAT lands anywhere between 10.4% and 22.2% depending on the seed; Fashion-MNIST falls from 82.5% to 10.1% under the same haze; and augmentation, which recovers 47.5 points under haze, is 5.1 points *worse* than the standard model under mid-level occlusion it never saw.
+
+The analysis is written up in [docs/haze-confidence-gap.md](docs/haze-confidence-gap.md), and every number quoted anywhere in this repository is listed with its source in [docs/evidence-checklist.md](docs/evidence-checklist.md).
+
 Each model has three convolutional blocks, global average pooling, and a linear head. That last layer lets the browser show where the predicted class gets positive evidence. The map is 8 × 8 cells and is scaled separately for each model. It does not locate objects or establish causality.
 
 ### Reproduce the run
@@ -55,7 +63,7 @@ node check_browser.mjs
 
 The first run downloads the pinned EuroSAT RGB archive and verifies its checksum. The script samples 800 training, 100 validation, and 120 test tiles **per class**, with split seed 27. It downsamples tiles to 32 × 32, trains for 12 epochs and retains the epoch with the best clean validation accuracy for each model. The browser check compares all ten logits against PyTorch on 80 example/condition/model combinations.
 
-Results describe one image-level split and one training seed. Nearby landscapes can occur in multiple splits. The haze, blur and gray-square occlusion are synthetic stress tests. The table measures performance on these conditions, with no geographic holdout or real-weather evaluation.
+Results in the table match one image-level split and one training seed; the multi-seed benchmark in `benchmark/results.md` reports the spread over seeds. Nearby landscapes can occur in multiple splits. The haze, blur and gray-square occlusion are synthetic stress tests. The table measures performance on these conditions, with no geographic holdout or real-weather evaluation.
 
 ### Data and attribution
 
