@@ -104,13 +104,13 @@ def augment(x, rng):
     return result
 
 
-def fit(mode, train, val, classes, epochs):
-    torch.manual_seed(SEED)
+def fit(mode, train, val, classes, epochs, seed=SEED):
+    torch.manual_seed(seed)
     model = TileCNN(len(classes))
     optimizer = torch.optim.AdamW(model.parameters(), lr=0.003, weight_decay=0.001)
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, epochs, eta_min=0.0003)
-    order = torch.Generator().manual_seed(SEED)
-    changes = torch.Generator().manual_seed(SEED + 1)
+    order = torch.Generator().manual_seed(seed)
+    changes = torch.Generator().manual_seed(seed + 1)
     x, y, _ = train
     vx, vy, _ = val
     best, best_state, history = -1, None, []

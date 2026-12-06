@@ -126,6 +126,48 @@ def audit(models, loader, *, preprocess=None, examples_per_case=2):
     return rows, failures
 
 
+@torch.inference_mode()
+def audit_samples(models, loader, *, preprocess=None):
+    """Return the per-image outcomes behind audit()'s aggregates.
+
+    Keys are (model, stress, level). Each value is a dict with a boolean hit
+    vector and the top-1 confidence, both in loader order. Aggregate accuracy
+    and loss_rate recomputed from these vectors equal what audit() reports,
+    which is what makes bootstrap intervals trustworthy rather than decorative.
+    """
+    if not models:
+        raise ValueError("Supply at least one model")
+    conditions = [("clean", 0)] + [(k, s) for k in STRESSES for s in (1, 2, 3)]
+    out = {(name, k, s): {"hits": [], "confidence": []}
+           for name in models for k, s in conditions}
+    devices = {}
+    with ExitStack() as stack:
+        for name, model in models.items():
+            stack.enter_context(evaluating(model))
+            ref = next(model.parameters(), None)
+            if ref is None:
+                ref = next(model.buffers(), None)
+            devices[name] = ref.device if ref is not None else torch.device("cpu")
+        for images, labels in loader:
+            if images.ndim != 4 or images.size(1) != 3 or not images.is_floating_point():
+                raise ValueError("Expected floating-point images shaped (N, 3, H, W)")
+            labels = torch.as_tensor(labels).cpu()
+            for kind, level in conditions:
+                view = perturb(images, kind, level)
+                for name, model in models.items():
+                    logits = model((preprocess(view) if preprocess else view).to(devices[name]))
+                    if logits.ndim != 2 or logits.size(0) != len(labels):
+                        raise ValueError("The model must return logits shaped (batch, classes)")
+                    confidence, pred = logits.float().softmax(1).max(1)
+                    key = (name, kind, level)
+                    out[key]["hits"].append(pred.cpu() == labels)
+                    out[key]["confidence"].append(confidence.cpu())
+    for value in out.values():
+        value["hits"] = torch.cat(value["hits"])
+        value["confidence"] = torch.cat(value["confidence"]).double()
+    return out
+
+
 def save_report(result, folder, class_names=None):
     """Write a CSV and a standalone HTML report with paired failure examples."""
     rows, failures = result
