@@ -29,5 +29,17 @@
 <section class="results"><div class="sectionhead"><h2>Held-out benchmark</h2><a href="metrics.csv" download>Download CSV ↓</a></div>
 <p>Accuracy on 1,200 held-out tiles under the selected condition.</p><div class="legend"><span>Standard</span><span>Augmented</span></div>
 <div id="chart"></div><p><a href="report.html">Inspect failures and calibration in the full report →</a></p></section>
+<section class="results seeds" aria-label="Multi-seed benchmark">
+<div class="sectionhead"><h2>Across seeds and domains</h2><a href="benchmark/results.md">Full table ↓</a></div>
+<p>Three training seeds, 1,200 held-out tiles per domain, 2,000-resample bootstrap intervals in brackets. The single-seed chart above is one draw from this.</p>
+<div class="scroll"><table class="seedtable">
+<thead><tr><th scope="col">Domain</th><th scope="col">Training</th><th scope="col">Clean</th><th scope="col">Strong haze</th></tr></thead>
+<tbody>
+<tr><th scope="row">EuroSAT</th><td>Standard</td><td>81.5% <small>[80.2–82.7]</small></td><td>17.7% <small>[16.5–19.0]</small></td></tr>
+<tr><th scope="row">EuroSAT</th><td>Augmented</td><td>75.4% <small>[74.0–76.9]</small></td><td>65.2% <small>[63.6–66.8]</small></td></tr>
+<tr><th scope="row">Fashion-MNIST</th><td>Standard</td><td>82.5% <small>[81.3–83.7]</small></td><td>10.1% <small>[9.1–11.1]</small></td></tr>
+<tr><th scope="row">Fashion-MNIST</th><td>Augmented</td><td>80.2% <small>[78.9–81.5]</small></td><td>75.8% <small>[74.4–77.1]</small></td></tr>
+</tbody></table></div>
+<p>Augmentation costs 6.1 accuracy points on clean EuroSAT tiles and 2.3 on Fashion-MNIST, while buying 47.5 and 65.7 points under strong haze. Occlusion is the one condition where it can lose: at EuroSAT's mid level it trails the standard model by 5.1 points (48.0% versus 53.1%).</p></section>
 <footer>Modified Copernicus Sentinel imagery from <a href="https://github.com/phelber/EuroSAT">EuroSAT</a>. Uploaded images are processed in your browser. <a href="https://github.com/borealisalastor-byte/one-pixel-off#use-it-on-your-model">Test your own PyTorch model ↗</a></footer>
 </main></body></html>
