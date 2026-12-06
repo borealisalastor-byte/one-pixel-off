@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>One Pixel Off · Image robustness lab</title>
+<meta name="description" content="Stress-test a PyTorch classifier. Compare two trained models on satellite images, inspect their activation maps and find the mistakes that appear under haze, blur and occlusion.">
+<link rel="stylesheet" href="style.css">
+<script defer src="trained.js"></script><script defer src="inference.js"></script><script defer src="lab.js"></script>
+</head>
+<body><main>
+<nav aria-label="Project links"><span>One Pixel Off</span><div><a href="report.html">Experiment report</a><a href="https://github.com/borealisalastor-byte/one-pixel-off">GitHub ↗</a></div></nav>
+<header><h1>What breaks a<br>satellite classifier<span>?</span></h1>
+<p>Pick a satellite tile, degrade the signal, and compare two PyTorch models trained on the same images.</p></header>
+<section class="picker" aria-label="Image selection"><div class="sectionhead"><h2>Choose a tile</h2><label class="upload">Use your image<input type="file" id="upload" accept="image/*"></label></div>
+<div class="gallery" id="gallery"></div><p id="file-status" role="status"></p></section>
+<section class="controls" aria-label="Image conditions">
+<label>Condition <select id="kind"><option value="haze">Haze</option><option value="blur">Blur</option><option value="occlusion">Occlusion</option></select></label>
+<label>Severity <input id="level" type="range" min="0" max="3" value="2" step="1"><output id="level-out" for="level"></output></label>
+<label class="switch"><input id="maps" type="checkbox" checked> Show evidence maps</label>
+</section>
+<section class="workbench" aria-label="Model comparison">
+<article class="input"><h2>Model input</h2><canvas id="source" width="256" height="256" aria-label="Altered input tile"></canvas>
+<h3 id="source-name">—</h3><div id="source-meta" class="meta"></div></article>
+<article><h2>Standard training</h2><canvas id="standard-map" width="256" height="256" aria-label="Standard classifier evidence map"></canvas>
+<div aria-live="polite"><h3 id="standard-name">—</h3><div id="standard-score" class="meta"></div></div></article>
+<article><h2>Augmented training</h2><canvas id="augmented-map" width="256" height="256" aria-label="Augmented classifier evidence map"></canvas>
+<div aria-live="polite"><h3 id="augmented-name">—</h3><div id="augmented-score" class="meta"></div></div></article></section>
+<p class="caption">Gold marks regions that contribute positively to the displayed class. Each 8 × 8 map is scaled separately. Scores are model confidence.</p>
+<section class="results"><div class="sectionhead"><h2>Held-out benchmark</h2><a href="metrics.csv" download>Download CSV ↓</a></div>
+<p>Accuracy on 1,200 held-out tiles under the selected condition.</p><div class="legend"><span>Standard</span><span>Augmented</span></div>
+<div id="chart"></div><p><a href="report.html">Inspect failures and calibration in the full report →</a></p></section>
+<footer>Modified Copernicus Sentinel imagery from <a href="https://github.com/phelber/EuroSAT">EuroSAT</a>. Uploaded images are processed in your browser. <a href="https://github.com/borealisalastor-byte/one-pixel-off#use-it-on-your-model">Test your own PyTorch model ↗</a></footer>
+</main></body></html>

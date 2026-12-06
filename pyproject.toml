@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "one-pixel-off"
+version = "0.1.0"
+description = "Paired image corruption tests and portable failure reports for PyTorch classifiers"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+dependencies = ["torch>=2.3", "numpy>=1.24", "pillow>=10"]
+
+[project.urls]
+Repository = "https://github.com/borealisalastor-byte/one-pixel-off"
+Demo = "https://borealisalastor-byte.github.io/one-pixel-off/"
+
+[tool.setuptools]
+py-modules = ["one_pixel_off"]

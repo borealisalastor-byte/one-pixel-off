@@ -1,0 +1,48 @@
+import tempfile
+import unittest
+from pathlib import Path
+
+import torch
+from torch import nn
+from one_pixel_off import audit, perturb, save_report
+
+
+class Brightness(nn.Module):
+    def forward(self, x):
+        score = (x.mean((1, 2, 3)) - 0.5) * 12
+        return torch.stack((-score, score), dim=1)
+
+
+class AuditTests(unittest.TestCase):
+    def test_paired_counts_and_report(self):
+        model = Brightness().train()
+        x = torch.stack([torch.full((3, 8, 8), n) for n in [0.3, 0.9]])
+        result = audit({"test": model}, [(x, torch.tensor([0, 1]))])
+        rows, examples = result
+        clean, strong = rows[0], rows[3]
+        self.assertEqual((clean["n"], clean["correct"], clean["lost"]), (2, 2, 0))
+        self.assertAlmostEqual(clean["ece"], 1-clean["confidence"])
+        self.assertEqual((strong["correct"], strong["lost"], strong["loss_rate"]), (1, 1, 0.5))
+        self.assertEqual(examples["test", "haze", 3][0]["predicted"], 1)
+        self.assertTrue(model.training)
+        with tempfile.TemporaryDirectory() as tmp:
+            save_report(result, tmp, class_names=["dark", "light"])
+            self.assertIn("data:image/png;base64,", (Path(tmp)/"report.html").read_text())
+            self.assertEqual(len((Path(tmp)/"metrics.csv").read_text().splitlines()), 11)
+
+    def test_borders_and_no_mutation(self):
+        image = torch.ones(1, 3, 4, 7)
+        self.assertTrue(torch.equal(perturb(image, "blur", 3), image))
+        clipped = perturb(image, "occlusion", 3)
+        self.assertEqual(int((clipped[0, 0] == .5).sum()), 4)
+        self.assertTrue(image.eq(1).all())
+        with self.assertRaises(ValueError):
+            audit({"test": Brightness()}, [(image+1, torch.tensor([0]))])
+
+    def test_all_clean_wrong(self):
+        result = audit({"test": Brightness()}, [(torch.ones(1, 3, 8, 8), torch.tensor([0]))])
+        self.assertIsNone(result[0][0]["loss_rate"])
+
+
+if __name__ == "__main__":
+    unittest.main()
