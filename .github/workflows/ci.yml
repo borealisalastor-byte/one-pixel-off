@@ -1,0 +1,68 @@
+name: ci
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit-tests:
+    name: unit tests (python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+      - name: Install CPU torch and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt --extra-index-url https://download.pytorch.org/whl/cpu
+      - name: Run audit unit tests
+        run: python -m unittest -v test_audit
+
+  benchmark-smoke:
+    name: benchmark smoke (fashion, 1 epoch)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install CPU torch and benchmark dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt --extra-index-url https://download.pytorch.org/whl/cpu
+      - name: Smoke-run the multi-seed benchmark pipeline
+        run: |
+          python benchmark.py --smoke --datasets fashion \
+            --threads 2 --cache "${{ runner.temp }}/cache" --out "${{ runner.temp }}/benchmark"
+      - name: Check the smoke run produced every comparison row
+        env:
+          BENCH_DIR: ${{ runner.temp }}/benchmark
+        run: |
+          python - <<'PY'
+          import csv, os
+          rows = list(csv.DictReader(open(os.path.join(os.environ["BENCH_DIR"], "summary.csv"), encoding="utf8")))
+          assert len(rows) == 20, f"expected 20 model x condition rows, got {len(rows)}"
+          for row in rows:
+              low, high = float(row["accuracy_lo"]), float(row["accuracy_hi"])
+              assert low <= high, f"inverted interval for {row['model']} {row['stress']}{row['level']}"
+          print(f"{len(rows)} rows, intervals well formed")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: benchmark-smoke
+          path: ${{ runner.temp }}/benchmark
+          if-no-files-found: warn
