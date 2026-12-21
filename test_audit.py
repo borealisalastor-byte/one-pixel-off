@@ -39,6 +39,18 @@ class AuditTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             audit({"test": Brightness()}, [(image+1, torch.tensor([0]))])
 
+    def test_perturb_rejects_bad_shapes_and_types(self):
+        image = torch.ones(1, 3, 4, 4)
+        for bad in (torch.ones(3, 4, 4), torch.ones(1, 4, 4, 4), image.long()):
+            with self.assertRaises(ValueError):
+                perturb(bad, "haze", 1)
+        for bad_level in (True, 1.0, 4, -1):
+            with self.assertRaises(ValueError):
+                perturb(image, "haze", bad_level)
+        with self.assertRaises(ValueError):
+            perturb(image, "fog", 1)
+        self.assertTrue(torch.equal(perturb(image, "clean", 0), image))
+
     def test_all_clean_wrong(self):
         result = audit({"test": Brightness()}, [(torch.ones(1, 3, 8, 8), torch.tensor([0]))])
         self.assertIsNone(result[0][0]["loss_rate"])
