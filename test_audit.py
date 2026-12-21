@@ -39,6 +39,15 @@ class AuditTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             audit({"test": Brightness()}, [(image+1, torch.tensor([0]))])
 
+    def test_audit_rejects_bad_example_counts_and_empty_batches(self):
+        model = Brightness()
+        x = torch.stack([torch.full((3, 8, 8), n) for n in [0.3, 0.9]])
+        for bad in (1.5, True, -1):
+            with self.assertRaises(ValueError):
+                audit({"test": model}, [(x, torch.tensor([0, 1]))], examples_per_case=bad)
+        with self.assertRaises(ValueError):
+            audit({"test": model}, [(torch.empty(0, 3, 8, 8), torch.tensor([], dtype=torch.long))])
+
     def test_all_clean_wrong(self):
         result = audit({"test": Brightness()}, [(torch.ones(1, 3, 8, 8), torch.tensor([0]))])
         self.assertIsNone(result[0][0]["loss_rate"])

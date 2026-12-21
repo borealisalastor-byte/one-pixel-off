@@ -60,8 +60,10 @@ def audit(models, loader, *, preprocess=None, examples_per_case=2):
     loader yields (RGB tensor, integer class index) batches. Apply normalization
     in preprocess or inside the model. Models retain their devices and training flags.
     """
-    if not models or examples_per_case < 0:
-        raise ValueError("Supply at least one model and a nonnegative example count")
+    if not models:
+        raise ValueError("Supply at least one model")
+    if isinstance(examples_per_case, bool) or not isinstance(examples_per_case, int) or examples_per_case < 0:
+        raise ValueError("examples_per_case must be a nonnegative integer")
     conditions = [("clean", 0)] + [(k, s) for k in STRESSES for s in (1, 2, 3)]
     totals, bins, failures = {}, {}, defaultdict(list)
     for key in ((name, k, s) for name in models for k, s in conditions):
@@ -76,11 +78,15 @@ def audit(models, loader, *, preprocess=None, examples_per_case=2):
                 ref = next(model.buffers(), None)
             devices[name] = ref.device if ref is not None else torch.device("cpu")
         for images, labels in loader:
+            if images.numel() == 0:
+                raise ValueError("The evaluation loader yielded an empty batch")
             if images.ndim != 4 or images.size(1) != 3 or not images.is_floating_point():
                 raise ValueError("Expected floating-point images shaped (N, 3, H, W)")
             if not torch.isfinite(images).all() or images.min() < 0 or images.max() > 1:
                 raise ValueError("Pass RGB pixels in [0, 1]; use preprocess for normalization")
             labels = torch.as_tensor(labels).cpu()
+            if labels.numel() == 0:
+                raise ValueError("The evaluation loader yielded an empty batch")
             if labels.shape != (len(images),) or labels.dtype.is_floating_point:
                 raise ValueError("Expected one integer class index per image")
             clean_hits, clean_preds = {}, {}
