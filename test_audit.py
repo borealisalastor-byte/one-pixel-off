@@ -105,6 +105,21 @@ class AuditTests(unittest.TestCase):
     def test_metrics_rows_name_the_bin_count(self):
         result = audit({"test": Brightness()}, [(torch.ones(1, 3, 8, 8), torch.tensor([0]))], ece_bins=4)
         self.assertTrue(all(row["ece_bins"] == 4 for row in result[0]))
+    def test_preprocess_runs_and_nested_modes_are_restored(self):
+        seen = []
+
+        def preprocess(x):
+            seen.append(x.shape)
+            return x
+
+        model = nn.Sequential(nn.Sequential(nn.Dropout(0.1)), Brightness()).train()
+        audit({"test": model}, [(torch.full((1, 3, 8, 8), 0.5), torch.tensor([0]))], preprocess=preprocess)
+        self.assertEqual(len(seen), 10)
+        self.assertTrue(model.training)
+        self.assertTrue(model[0].training)
+    def test_audit_rejects_a_non_callable_preprocess(self):
+        with self.assertRaises(ValueError):
+            audit({"test": Brightness()}, [(torch.ones(1, 3, 8, 8), torch.tensor([0]))], preprocess="normalise")
 
     def test_all_clean_wrong(self):
         result = audit({"test": Brightness()}, [(torch.ones(1, 3, 8, 8), torch.tensor([0]))])
