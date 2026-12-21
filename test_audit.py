@@ -102,6 +102,14 @@ class AuditTests(unittest.TestCase):
             self.assertIn("dark", report)
             self.assertIn("Confidence", report)
 
+    def test_audit_leaves_a_recurrent_mode_untouched(self):
+        model = nn.Sequential(nn.LSTM(3, 4, batch_first=True), nn.Linear(4, 2)).train()
+        model[1].eval()
+        x = torch.full((1, 3, 8, 8), 0.5)
+        with self.assertRaises(ValueError):
+            audit({"test": model}, [(x, torch.tensor([0]))])
+        self.assertTrue(model.training)
+        self.assertFalse(model[1].training)
     def test_metrics_rows_name_the_bin_count(self):
         result = audit({"test": Brightness()}, [(torch.ones(1, 3, 8, 8), torch.tensor([0]))], ece_bins=4)
         self.assertTrue(all(row["ece_bins"] == 4 for row in result[0]))
