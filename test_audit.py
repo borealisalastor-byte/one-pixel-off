@@ -114,6 +114,9 @@ class AuditTests(unittest.TestCase):
         self.assertEqual(len(seen), 10)
         self.assertTrue(model.training)
         self.assertTrue(model[0].training)
+    def test_audit_rejects_a_non_callable_preprocess(self):
+        with self.assertRaises(ValueError):
+            audit({"test": Brightness()}, [(torch.ones(1, 3, 8, 8), torch.tensor([0]))], preprocess="normalise")
 
     def test_all_clean_wrong(self):
         result = audit({"test": Brightness()}, [(torch.ones(1, 3, 8, 8), torch.tensor([0]))])
