@@ -102,6 +102,9 @@ class AuditTests(unittest.TestCase):
             self.assertIn("dark", report)
             self.assertIn("Confidence", report)
 
+    def test_metrics_rows_name_the_bin_count(self):
+        result = audit({"test": Brightness()}, [(torch.ones(1, 3, 8, 8), torch.tensor([0]))], ece_bins=4)
+        self.assertTrue(all(row["ece_bins"] == 4 for row in result[0]))
     def test_preprocess_runs_and_nested_modes_are_restored(self):
         seen = []
 

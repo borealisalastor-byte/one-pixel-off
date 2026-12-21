@@ -138,7 +138,7 @@ def audit(models, loader, *, preprocess=None, examples_per_case=2, ece_bins=10):
         rows.append(dict(model=model, stress=stress, level=level, n=n, correct=correct,
                          clean_correct=base, lost=lost, accuracy=correct/n,
                          loss_rate=lost/base if base else None, confidence=conf/n,
-                         ece=float((bin_hits-bin_conf).abs().sum())/n))
+                         ece=float((bin_hits-bin_conf).abs().sum())/n, ece_bins=ece_bins))
     return rows, failures
 
 
