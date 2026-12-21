@@ -171,6 +171,8 @@ def bootstrap(hits, clean, iterations, seed):
 
 
 def run_dataset(name, cache, split, seeds, epochs, iterations, threads):
+    if not seeds:
+        raise ValueError("Supply at least one training seed")
     torch.set_num_threads(threads)
     classes, (train, val, test) = load_dataset(name, cache, split)
     loader = DataLoader(TensorDataset(test[0], test[1]), batch_size=128)

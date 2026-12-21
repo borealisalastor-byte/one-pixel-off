@@ -1,11 +1,12 @@
 import unittest
+from pathlib import Path
 
 import numpy as np
 
 import torch
 from torch import nn
 
-from benchmark import bootstrap, score
+from benchmark import bootstrap, run_dataset, score
 
 
 class Brightness(nn.Module):
@@ -35,6 +36,10 @@ class BootstrapTests(unittest.TestCase):
     def test_a_single_row_still_returns_an_interval(self):
         lo, hi = bootstrap(np.array([True, False]), np.array([True, True]), 20, 7)
         self.assertTrue(np.isfinite(lo).all())
+class RunDatasetTests(unittest.TestCase):
+    def test_an_empty_seed_list_is_refused(self):
+        with self.assertRaises(ValueError):
+            run_dataset("fashion", Path("cache"), (1, 1, 1), [], 1, 10, 1)
 
 
 if __name__ == "__main__":
