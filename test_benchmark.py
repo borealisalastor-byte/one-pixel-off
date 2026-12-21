@@ -1,6 +1,8 @@
 import unittest
 from pathlib import Path
 
+import numpy as np
+
 import torch
 from torch import nn
 
@@ -24,6 +26,16 @@ class ScoreTests(unittest.TestCase):
         self.assertEqual(len(rows), 10)
         self.assertEqual(samples["test", "clean", 0]["hits"].numel(), 2)
 
+class BootstrapTests(unittest.TestCase):
+    def test_no_samples_reports_no_interval(self):
+        empty = torch.zeros(0, dtype=torch.bool)
+        lo, hi = bootstrap(empty, empty, 10, 1)
+        self.assertTrue(np.isnan(lo).all())
+        self.assertTrue(np.isnan(hi).all())
+
+    def test_a_single_row_still_returns_an_interval(self):
+        lo, hi = bootstrap(np.array([True, False]), np.array([True, True]), 20, 7)
+        self.assertTrue(np.isfinite(lo).all())
 class RunDatasetTests(unittest.TestCase):
     def test_an_empty_seed_list_is_refused(self):
         with self.assertRaises(ValueError):
