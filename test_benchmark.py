@@ -8,7 +8,7 @@ from torch import nn
 
 import train_demo
 from benchmark import bootstrap, score
-from benchmark import bootstrap, run_dataset, score
+from benchmark import pct, bootstrap, run_dataset, score
 
 
 class Brightness(nn.Module):
@@ -48,6 +48,13 @@ class RunDatasetTests(unittest.TestCase):
     def test_an_empty_seed_list_is_refused(self):
         with self.assertRaises(ValueError):
             run_dataset("fashion", Path("cache"), (1, 1, 1), [], 1, 10, 1)
+
+
+class MarkdownTests(unittest.TestCase):
+    def test_missing_share_renders_as_a_dash(self):
+        self.assertEqual(pct(float("nan")), "—")
+        self.assertEqual(pct(None), "—")
+        self.assertEqual(pct(0.5), "50.0%")
 
 
 if __name__ == "__main__":
