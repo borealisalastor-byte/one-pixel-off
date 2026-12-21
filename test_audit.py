@@ -78,6 +78,18 @@ class AuditTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             audit_samples({"test": OneClass()}, [(torch.full((1, 3, 8, 8), 0.5), torch.tensor([0]))])
 
+    def test_ece_bins_is_configurable(self):
+        model = Brightness()
+        x = torch.stack([torch.full((3, 8, 8), n) for n in [0.3, 0.9]])
+        loader = [(x, torch.tensor([0, 1]))]
+        wide, _ = audit({"test": model}, loader)
+        narrow, _ = audit({"test": model}, loader, ece_bins=5)
+        self.assertAlmostEqual(wide[0]["ece"], 1-wide[0]["confidence"])
+        self.assertGreaterEqual(narrow[0]["ece"], 0.0)
+        for bad in (0, 1.5, True):
+            with self.assertRaises(ValueError):
+                audit({"test": model}, loader, ece_bins=bad)
+
     def test_all_clean_wrong(self):
         result = audit({"test": Brightness()}, [(torch.ones(1, 3, 8, 8), torch.tensor([0]))])
         self.assertIsNone(result[0][0]["loss_rate"])
