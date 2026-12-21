@@ -261,6 +261,9 @@ def main():
     if args.smoke:
         split, seeds, args.epochs, args.bootstrap = (40, 10, 12), seeds[:1], 1, 50
 
+    if not [item.strip() for item in args.datasets.split(",") if item.strip()]:
+        parser.error("--datasets needs at least one of " + ", ".join(DATASETS))
+
     args.out.mkdir(parents=True, exist_ok=True)
     records, summaries = [], []
     for name in [item.strip() for item in args.datasets.split(",") if item.strip()]:
@@ -269,6 +272,9 @@ def main():
         records += dataset_records
         summaries += dataset_summary
         (args.out/f"{name}.json").write_text(json.dumps(dataset_summary, indent=1), encoding="utf8")
+
+    if not records:
+        parser.error("no dataset produced a record; check --datasets and --cache")
 
     with (args.out/"results.csv").open("w", newline="", encoding="utf8") as handle:
         writer = csv.DictWriter(handle, fieldnames=list(records[0]))
