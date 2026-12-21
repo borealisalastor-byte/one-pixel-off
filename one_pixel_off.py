@@ -16,7 +16,13 @@ STRESSES = ("haze", "blur", "occlusion")
 
 def perturb(images, kind, level):
     """Accept NCHW RGB tensors in [0, 1]. Strengths are integers from 0 to 3."""
-    if kind not in (*STRESSES, "clean") or level not in range(4) or (kind == "clean" and level):
+    if images.ndim != 4 or images.size(1) != 3 or not images.is_floating_point():
+        raise ValueError("Expected floating-point images shaped (N, 3, H, W)")
+    if not isinstance(kind, str) or kind not in (*STRESSES, "clean"):
+        raise ValueError("Use haze, blur or occlusion at level 0–3, or clean at level 0")
+    if isinstance(level, bool) or not isinstance(level, int) or level not in range(4):
+        raise ValueError("Level must be an integer from 0 to 3")
+    if kind == "clean" and level:
         raise ValueError("Use haze, blur or occlusion at level 0–3, or clean at level 0")
     if level == 0:
         return images
@@ -157,18 +163,24 @@ def audit_samples(models, loader, *, preprocess=None):
         for images, labels in loader:
             if images.ndim != 4 or images.size(1) != 3 or not images.is_floating_point():
                 raise ValueError("Expected floating-point images shaped (N, 3, H, W)")
+            if not torch.isfinite(images).all() or images.min() < 0 or images.max() > 1:
+                raise ValueError("Pass RGB pixels in [0, 1]; use preprocess for normalization")
             labels = torch.as_tensor(labels).cpu()
+            if labels.shape != (len(images),) or labels.dtype.is_floating_point:
+                raise ValueError("Expected one integer class index per image")
             for kind, level in conditions:
                 view = perturb(images, kind, level)
                 for name, model in models.items():
                     logits = model((preprocess(view) if preprocess else view).to(devices[name]))
-                    if logits.ndim != 2 or logits.size(0) != len(labels):
+                    if logits.ndim != 2 or logits.size(0) != len(labels) or logits.size(1) < 2:
                         raise ValueError("The model must return logits shaped (batch, classes)")
                     confidence, pred = logits.float().softmax(1).max(1)
                     key = (name, kind, level)
                     out[key]["hits"].append(pred.cpu() == labels)
                     out[key]["confidence"].append(confidence.cpu())
-    for value in out.values():
+    for key, value in out.items():
+        if not value["hits"]:
+            raise ValueError("The evaluation loader was empty")
         value["hits"] = torch.cat(value["hits"])
         value["confidence"] = torch.cat(value["confidence"]).double()
     return out

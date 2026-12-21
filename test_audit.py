@@ -4,13 +4,18 @@ from pathlib import Path
 
 import torch
 from torch import nn
-from one_pixel_off import audit, perturb, save_report
+from one_pixel_off import audit, audit_samples, perturb, save_report
 
 
 class Brightness(nn.Module):
     def forward(self, x):
         score = (x.mean((1, 2, 3)) - 0.5) * 12
         return torch.stack((-score, score), dim=1)
+
+
+class OneClass(nn.Module):
+    def forward(self, x):
+        return torch.zeros(len(x), 1)
 
 
 class AuditTests(unittest.TestCase):
@@ -47,6 +52,31 @@ class AuditTests(unittest.TestCase):
                 audit({"test": model}, [(x, torch.tensor([0, 1]))], examples_per_case=bad)
         with self.assertRaises(ValueError):
             audit({"test": model}, [(torch.empty(0, 3, 8, 8), torch.tensor([], dtype=torch.long))])
+
+    def test_audit_samples_rejects_an_empty_loader(self):
+        with self.assertRaises(ValueError):
+            audit_samples({"test": Brightness()}, [])
+
+    def test_perturb_rejects_bad_shapes_and_types(self):
+        image = torch.ones(1, 3, 4, 4)
+        for bad in (torch.ones(3, 4, 4), torch.ones(1, 4, 4, 4), image.long()):
+            with self.assertRaises(ValueError):
+                perturb(bad, "haze", 1)
+        for bad_level in (True, 1.0, 4, -1):
+            with self.assertRaises(ValueError):
+                perturb(image, "haze", bad_level)
+        with self.assertRaises(ValueError):
+            perturb(image, "fog", 1)
+        self.assertTrue(torch.equal(perturb(image, "clean", 0), image))
+
+    def test_audit_samples_validates_like_audit(self):
+        model = Brightness()
+        with self.assertRaises(ValueError):
+            audit_samples({"test": model}, [(torch.full((1, 3, 8, 8), 2.0), torch.tensor([0]))])
+        with self.assertRaises(ValueError):
+            audit_samples({"test": model}, [(torch.full((1, 3, 8, 8), 0.5), torch.tensor([0.0]))])
+        with self.assertRaises(ValueError):
+            audit_samples({"test": OneClass()}, [(torch.full((1, 3, 8, 8), 0.5), torch.tensor([0]))])
 
     def test_all_clean_wrong(self):
         result = audit({"test": Brightness()}, [(torch.ones(1, 3, 8, 8), torch.tensor([0]))])
