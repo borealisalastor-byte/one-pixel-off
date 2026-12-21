@@ -157,12 +157,16 @@ def audit_samples(models, loader, *, preprocess=None):
         for images, labels in loader:
             if images.ndim != 4 or images.size(1) != 3 or not images.is_floating_point():
                 raise ValueError("Expected floating-point images shaped (N, 3, H, W)")
+            if not torch.isfinite(images).all() or images.min() < 0 or images.max() > 1:
+                raise ValueError("Pass RGB pixels in [0, 1]; use preprocess for normalization")
             labels = torch.as_tensor(labels).cpu()
+            if labels.shape != (len(images),) or labels.dtype.is_floating_point:
+                raise ValueError("Expected one integer class index per image")
             for kind, level in conditions:
                 view = perturb(images, kind, level)
                 for name, model in models.items():
                     logits = model((preprocess(view) if preprocess else view).to(devices[name]))
-                    if logits.ndim != 2 or logits.size(0) != len(labels):
+                    if logits.ndim != 2 or logits.size(0) != len(labels) or logits.size(1) < 2:
                         raise ValueError("The model must return logits shaped (batch, classes)")
                     confidence, pred = logits.float().softmax(1).max(1)
                     key = (name, kind, level)
