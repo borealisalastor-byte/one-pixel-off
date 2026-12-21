@@ -78,6 +78,19 @@ class AuditTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             audit_samples({"test": OneClass()}, [(torch.full((1, 3, 8, 8), 0.5), torch.tensor([0]))])
 
+    def test_save_report_guards_empty_rows_and_short_names(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaises(ValueError):
+                save_report(([], {}), tmp)
+        model = Brightness()
+        result = audit({"test": model}, [(torch.stack([torch.full((3, 8, 8), n) for n in [0.3, 0.9]]),
+                                          torch.tensor([0, 1]))])
+        with tempfile.TemporaryDirectory() as tmp:
+            save_report(result, tmp, class_names=["dark"])
+            report = (Path(tmp)/"report.html").read_text()
+            self.assertIn("dark", report)
+            self.assertIn("Confidence", report)
+
     def test_all_clean_wrong(self):
         result = audit({"test": Brightness()}, [(torch.ones(1, 3, 8, 8), torch.tensor([0]))])
         self.assertIsNone(result[0][0]["loss_rate"])
