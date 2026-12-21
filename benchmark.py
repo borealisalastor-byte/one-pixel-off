@@ -131,8 +131,12 @@ def load_dataset(name, cache, split):
 
 def score(models, loader):
     """Audit a batch of models, returning aggregate rows and per-image outcomes."""
-    rows, _ = audit(models, loader)
-    samples = audit_samples(models, loader)
+    # Materialise once: audit() and audit_samples() each walk the loader, so a
+    # generator or any single-use iterator silently produced empty samples and
+    # the parity assertions below compared against nothing.
+    batches = list(loader)
+    rows, _ = audit(models, batches)
+    samples = audit_samples(models, batches)
     for row in rows:
         key = (row["model"], row["stress"], row["level"])
         hits = samples[key]["hits"]
