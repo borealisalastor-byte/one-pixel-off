@@ -28,7 +28,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements-dev.txt --extra-index-url https://download.pytorch.org/whl/cpu
       - name: Run audit unit tests
-        run: python -m unittest -v test_audit
+        run: python -m unittest -v test_audit test_benchmark
 
   benchmark-smoke:
     name: benchmark smoke (fashion, 1 epoch)
