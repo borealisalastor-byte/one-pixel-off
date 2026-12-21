@@ -213,6 +213,11 @@ def run_dataset(name, cache, split, seeds, epochs, iterations, threads):
     return records, summary
 
 
+def pct(value):
+    """Render a share, or an em dash when there is no sample behind it."""
+    return "—" if value is None or np.isnan(value) else f"{value:.1%}"
+
+
 def write_markdown(path, summaries, meta):
     lines = ["# Robustness benchmark: multi-seed, multi-dataset, bootstrap intervals", ""]
     lines += [f"- {key}: {value}" for key, value in meta.items()]
@@ -230,7 +235,7 @@ def write_markdown(path, summaries, meta):
             lines.append(
                 f"| {row['model']} | {condition} | {row['accuracy_mean']:.3f} ± {row['accuracy_sd']:.3f} "
                 f"| [{row['accuracy_lo']:.3f}, {row['accuracy_hi']:.3f}] "
-                f"| {row['loss_mean']:.1%} | [{row['loss_lo']:.1%}, {row['loss_hi']:.1%}] "
+                f"| {pct(row['loss_mean'])} | [{pct(row['loss_lo'])}, {pct(row['loss_hi'])}] "
                 f"| {row['ece_mean']:.3f} |")
         lines.append("")
     path.write_text("\n".join(lines), encoding="utf8")

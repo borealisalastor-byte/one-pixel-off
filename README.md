@@ -25,6 +25,8 @@ save_report(result, "audit-output", class_names=class_names)
 
 Your loader should yield batches of RGB tensors in `[0, 1]` and integer labels. Each model should return a `[batch, classes]` tensor of logits. If your network expects normalized inputs, pass your normalization function as `preprocess` and keep it out of the loader. To compare checkpoints, add the second model to the dictionary. Models stay on their original devices.
 
+Calibration uses ten equal-width confidence bins by default; pass `ece_bins` to `audit()` to change that, and a non-positive or non-integer value is refused instead of silently producing a different number. Inputs are validated up front: `perturb()` wants a floating-point `(N, 3, H, W)` tensor and an integer level from 0 to 3, and `audit()` rejects empty batches, empty loaders and a non-integer `examples_per_case`.
+
 Open `audit-output/report.html` to inspect paired failures. The CSV includes accuracy, mean confidence, ten-bin expected calibration error (ECE), and the fraction of originally correct predictions lost under each condition. By default the report keeps two clean-to-wrong examples per model and condition. Set `examples_per_case=0` to save metrics only.
 
 ## The satellite experiment
