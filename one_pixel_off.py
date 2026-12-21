@@ -172,7 +172,9 @@ def audit_samples(models, loader, *, preprocess=None):
                     key = (name, kind, level)
                     out[key]["hits"].append(pred.cpu() == labels)
                     out[key]["confidence"].append(confidence.cpu())
-    for value in out.values():
+    for key, value in out.items():
+        if not value["hits"]:
+            raise ValueError("The evaluation loader was empty")
         value["hits"] = torch.cat(value["hits"])
         value["confidence"] = torch.cat(value["confidence"]).double()
     return out

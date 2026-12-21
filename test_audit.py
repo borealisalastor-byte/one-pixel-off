@@ -45,6 +45,10 @@ class AuditTests(unittest.TestCase):
             audit({"test": Brightness()}, [(image+1, torch.tensor([0]))])
 
 
+    def test_audit_samples_rejects_an_empty_loader(self):
+        with self.assertRaises(ValueError):
+            audit_samples({"test": Brightness()}, [])
+
     def test_perturb_rejects_bad_shapes_and_types(self):
         image = torch.ones(1, 3, 4, 4)
         for bad in (torch.ones(3, 4, 4), torch.ones(1, 4, 4, 4), image.long()):
