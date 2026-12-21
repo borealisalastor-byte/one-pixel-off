@@ -60,7 +60,7 @@ def thumbnail(image):
 
 
 @torch.inference_mode()
-def audit(models, loader, *, preprocess=None, examples_per_case=2):
+def audit(models, loader, *, preprocess=None, examples_per_case=2, ece_bins=10):
     """Evaluate named classifiers on identical batches. Each model returns N×C logits.
 
     loader yields (RGB tensor, integer class index) batches. Apply normalization
@@ -70,11 +70,13 @@ def audit(models, loader, *, preprocess=None, examples_per_case=2):
         raise ValueError("Supply at least one model")
     if isinstance(examples_per_case, bool) or not isinstance(examples_per_case, int) or examples_per_case < 0:
         raise ValueError("examples_per_case must be a nonnegative integer")
+    if isinstance(ece_bins, bool) or not isinstance(ece_bins, int) or ece_bins < 1:
+        raise ValueError("ece_bins must be a positive integer")
     conditions = [("clean", 0)] + [(k, s) for k in STRESSES for s in (1, 2, 3)]
     totals, bins, failures = {}, {}, defaultdict(list)
     for key in ((name, k, s) for name in models for k, s in conditions):
         totals[key] = [0, 0, 0, 0, 0.]  # examples, correct, clean correct, lost, confidence sum
-        bins[key] = torch.zeros(3, 10, dtype=torch.float64)
+        bins[key] = torch.zeros(3, ece_bins, dtype=torch.float64)
     devices = {}
     with ExitStack() as stack:
         for name, model in models.items():
@@ -118,7 +120,7 @@ def audit(models, loader, *, preprocess=None, examples_per_case=2):
                     count[2] += int(clean_hits[name].sum())
                     count[3] += int(lost.sum())
                     count[4] += float(confidence.sum())
-                    idx = (confidence*10).long().clamp(max=9)
+                    idx = (confidence*ece_bins).long().clamp(max=ece_bins-1)
                     for row, values in zip(bins[key], (torch.ones_like(confidence), hits.double(), confidence)):
                         row.scatter_add_(0, idx, values)
                     group = failures[key]
