@@ -4,7 +4,7 @@ from pathlib import Path
 
 import torch
 from torch import nn
-from one_pixel_off import audit, perturb, save_report
+from one_pixel_off import audit, audit_samples, perturb, save_report
 
 
 class Brightness(nn.Module):
@@ -38,6 +38,10 @@ class AuditTests(unittest.TestCase):
         self.assertTrue(image.eq(1).all())
         with self.assertRaises(ValueError):
             audit({"test": Brightness()}, [(image+1, torch.tensor([0]))])
+
+    def test_audit_samples_rejects_an_empty_loader(self):
+        with self.assertRaises(ValueError):
+            audit_samples({"test": Brightness()}, [])
 
     def test_all_clean_wrong(self):
         result = audit({"test": Brightness()}, [(torch.ones(1, 3, 8, 8), torch.tensor([0]))])
