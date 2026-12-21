@@ -130,6 +130,10 @@ def fit(mode, train, val, classes, epochs, seed=SEED):
             best_state = {k: v.clone() for k, v in model.state_dict().items()}
         history.append(dict(model=mode, epoch=epoch, validation_accuracy=score))
         print(f"{mode:10} epoch {epoch:2}: validation {score:.1%}", flush=True)
+    if best_state is None:
+        # epochs < 1 never scores a validation batch, so there is no best
+        # checkpoint to restore; failing here beats a confusing load error.
+        raise ValueError("fit needs at least one epoch")
     model.load_state_dict(best_state)
     return model.eval(), history
 

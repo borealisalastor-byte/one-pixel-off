@@ -6,6 +6,8 @@ import numpy as np
 import torch
 from torch import nn
 
+import train_demo
+from benchmark import bootstrap, score
 from benchmark import bootstrap, run_dataset, score
 
 
@@ -26,6 +28,12 @@ class ScoreTests(unittest.TestCase):
         self.assertEqual(len(rows), 10)
         self.assertEqual(samples["test", "clean", 0]["hits"].numel(), 2)
 
+class FitTests(unittest.TestCase):
+    def test_zero_epochs_is_refused(self):
+        x = torch.full((2, 3, 8, 8), 0.5)
+        with self.assertRaises(ValueError):
+            train_demo.fit("Standard", (x, torch.tensor([0, 1]), []),
+                           (x, torch.tensor([0, 1]), []), ["a", "b"], 0)
 class BootstrapTests(unittest.TestCase):
     def test_no_samples_reports_no_interval(self):
         empty = torch.zeros(0, dtype=torch.bool)
