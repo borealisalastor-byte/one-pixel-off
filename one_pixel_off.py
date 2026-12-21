@@ -189,6 +189,8 @@ def audit_samples(models, loader, *, preprocess=None):
 def save_report(result, folder, class_names=None):
     """Write a CSV and a standalone HTML report with paired failure examples."""
     rows, failures = result
+    if not rows:
+        raise ValueError("Nothing to report: the audit produced no rows")
     folder = Path(folder)
     folder.mkdir(exist_ok=True, parents=True)
     with (folder/"metrics.csv").open("w", newline="", encoding="utf8") as f:
@@ -198,7 +200,11 @@ def save_report(result, folder, class_names=None):
     def esc(s):
         return html.escape(str(s))
     def label(i):
-        return esc(class_names[i] if class_names is not None else i)
+        # A model may predict a class the caller did not name; falling back to
+        # the index keeps the report readable instead of raising mid-write.
+        if class_names is None or i < 0 or i >= len(class_names):
+            return esc(i)
+        return esc(class_names[i])
     parts = ['<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" '
              'content="width=device-width,initial-scale=1"><title>Image robustness report</title>'
              '<style>body{font:16px/1.55 system-ui;color:#193434;background:#faf9f4;margin:3vw auto;'
