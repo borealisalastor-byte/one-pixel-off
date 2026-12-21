@@ -157,7 +157,9 @@ def bootstrap(hits, clean, iterations, seed):
     an image, so an interval on "predictions lost" stays paired rather than
     mixing two independent draws.
     """
-    if iterations < 1:
+    if iterations < 1 or len(hits) == 0:
+        # An empty sample has no interval to report; resampling zero rows would
+        # raise inside numpy instead of producing the "no data" answer.
         return np.array([np.nan, np.nan]), np.array([np.nan, np.nan])
     rng = np.random.default_rng(seed)
     index = rng.integers(0, len(hits), size=(iterations, len(hits)))
@@ -169,6 +171,8 @@ def bootstrap(hits, clean, iterations, seed):
 
 
 def run_dataset(name, cache, split, seeds, epochs, iterations, threads):
+    if not seeds:
+        raise ValueError("Supply at least one training seed")
     torch.set_num_threads(threads)
     classes, (train, val, test) = load_dataset(name, cache, split)
     loader = DataLoader(TensorDataset(test[0], test[1]), batch_size=128)
