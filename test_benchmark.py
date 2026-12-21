@@ -1,9 +1,10 @@
 import unittest
+from pathlib import Path
 
 import torch
 from torch import nn
 
-from benchmark import bootstrap, score
+from benchmark import bootstrap, run_dataset, score
 
 
 class Brightness(nn.Module):
@@ -22,6 +23,12 @@ class ScoreTests(unittest.TestCase):
         rows, samples = score({"test": Brightness()}, batches())
         self.assertEqual(len(rows), 10)
         self.assertEqual(samples["test", "clean", 0]["hits"].numel(), 2)
+
+class RunDatasetTests(unittest.TestCase):
+    def test_an_empty_seed_list_is_refused(self):
+        with self.assertRaises(ValueError):
+            run_dataset("fashion", Path("cache"), (1, 1, 1), [], 1, 10, 1)
+
 
 if __name__ == "__main__":
     unittest.main()
