@@ -15,7 +15,12 @@ function rgbTensor(bytes) {
   return x;
 }
 function perturb(x, kind, level) {
-  if (!level || kind === 'clean') return x;
+  // Mirror one_pixel_off.perturb: only haze, blur and occlusion at level 1-3
+  // are defined. Without this a bad level produced NaN pixels that rendered as
+  // a blank tile instead of a visible error.
+  if (kind === 'clean' && !level) return x;
+  if (!['haze', 'blur', 'occlusion'].includes(kind) || !Number.isInteger(level) || level < 1 || level > 3)
+    throw new RangeError('perturb: need haze, blur or occlusion at level 1-3');
   const out = x.slice();
   if (kind === 'haze') {
     const a = [0, .2, .4, .6][level];

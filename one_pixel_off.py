@@ -72,6 +72,8 @@ def audit(models, loader, *, preprocess=None, examples_per_case=2, ece_bins=10):
         raise ValueError("examples_per_case must be a nonnegative integer")
     if isinstance(ece_bins, bool) or not isinstance(ece_bins, int) or ece_bins < 1:
         raise ValueError("ece_bins must be a positive integer")
+    if preprocess is not None and not callable(preprocess):
+        raise ValueError("preprocess must be callable")
     conditions = [("clean", 0)] + [(k, s) for k in STRESSES for s in (1, 2, 3)]
     totals, bins, failures = {}, {}, defaultdict(list)
     for key in ((name, k, s) for name in models for k, s in conditions):

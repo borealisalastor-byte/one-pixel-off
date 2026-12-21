@@ -29,6 +29,10 @@ jobs:
           pip install -r requirements-dev.txt --extra-index-url https://download.pytorch.org/whl/cpu
       - name: Run audit unit tests
         run: python -m unittest -v test_audit test_benchmark
+      - name: Check the browser maths
+        run: |
+          node check_perturb.mjs
+          node check_browser.mjs
 
   benchmark-smoke:
     name: benchmark smoke (fashion, 1 epoch)
