@@ -35,6 +35,9 @@ function benchmark(kind) {
     row.append(name);
     for(const model of Object.keys(models)) {
       const result=BENCH.metrics.find(r=>r.model===model && r.level===level && r.stress===(level ? kind : 'clean'));
+      // A metrics row missing from the shipped data used to throw on
+      // result.accuracy and blank the whole chart; skip that bar instead.
+      if (!result) continue;
       const bar=document.createElement('div'), fill=document.createElement('i'), value=document.createElement('strong');
       bar.className='bar'+(model==='Augmented'?' other':'');
       fill.style.width=pct(result.accuracy);
