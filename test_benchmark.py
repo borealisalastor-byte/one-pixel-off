@@ -1,4 +1,7 @@
+import io
+import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 from unittest import mock
 
@@ -6,11 +9,12 @@ import numpy as np
 
 import torch
 from torch import nn
+from PIL import Image
 
 import benchmark
 import train_demo
 from benchmark import bootstrap, score
-from benchmark import cap_per_class, pct, bootstrap, run_dataset, score
+from benchmark import cap_per_class, eurosat_parts, pct, bootstrap, run_dataset, score
 
 
 class Brightness(nn.Module):
@@ -46,6 +50,21 @@ class BootstrapTests(unittest.TestCase):
     def test_a_single_row_still_returns_an_interval(self):
         lo, hi = bootstrap(np.array([True, False]), np.array([True, True]), 20, 7)
         self.assertTrue(np.isfinite(lo).all())
+class EurosatPartsTests(unittest.TestCase):
+    def test_a_class_with_no_tiles_in_a_split_is_refused(self):
+        # zip(*[]) is empty, so an empty bucket used to fail with
+        # "not enough values to unpack" instead of naming the class.
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "eurosat.zip"
+            with zipfile.ZipFile(path, "w") as archive:
+                for n in range(10):
+                    buf = io.BytesIO()
+                    Image.new("RGB", (8, 8)).save(buf, format="JPEG")
+                    archive.writestr(f"2750/Class{n}/a.jpg", buf.getvalue())
+            with self.assertRaises(ValueError):
+                eurosat_parts(path, (1, 1, 1))
+
+
 class CapPerClassTests(unittest.TestCase):
     def test_an_empty_bucket_stays_empty(self):
         # torch.tensor([]) is a float tensor and cannot index; a class with no
