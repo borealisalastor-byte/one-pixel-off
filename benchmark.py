@@ -260,6 +260,11 @@ def main():
     if args.threads < 1:
         parser.error("--threads needs a positive count")
 
+    # bootstrap() returns NaN intervals for iterations < 1, so a non-positive
+    # --bootstrap used to produce a table of dashes instead of an error.
+    if args.bootstrap < 1:
+        parser.error("--bootstrap needs a positive count")
+
     # A non-integer --split used to escape as a raw ValueError traceback from
     # inside the generator; report it as the usage error it is.
     try:

@@ -68,6 +68,14 @@ class CliTests(unittest.TestCase):
                 benchmark.main()
         self.assertEqual(caught.exception.code, 2)
 
+    def test_a_non_positive_bootstrap_is_refused(self):
+        # bootstrap() returns NaN intervals for iterations < 1, so the run used
+        # to succeed with a table of dashes.
+        with mock.patch("sys.argv", ["benchmark.py", "--bootstrap", "0"]):
+            with self.assertRaises(SystemExit) as caught:
+                benchmark.main()
+        self.assertEqual(caught.exception.code, 2)
+
 
 class MarkdownTests(unittest.TestCase):
     def test_missing_share_renders_as_a_dash(self):
