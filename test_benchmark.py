@@ -1,3 +1,4 @@
+import importlib.util
 import io
 import tempfile
 import unittest
@@ -111,6 +112,25 @@ class CliTests(unittest.TestCase):
         with mock.patch("sys.argv", ["benchmark.py", "--datasets", "foo"]):
             with self.assertRaises(SystemExit) as caught:
                 benchmark.main()
+        self.assertEqual(caught.exception.code, 2)
+
+
+# plot_benchmark.py is an optional script and matplotlib is only in the dev
+# extra, so the CLI guard is checked when the plotting stack is installed.
+@unittest.skipUnless(importlib.util.find_spec("matplotlib"), "matplotlib is optional")
+class PlotCliTests(unittest.TestCase):
+    def test_a_missing_summary_is_refused(self):
+        # open() used to escape as a FileNotFoundError traceback; the usual
+        # cause is running the plot before benchmark.py.
+        spec = importlib.util.spec_from_file_location(
+            "plot_benchmark", Path(__file__).parent / "scripts" / "plot_benchmark.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        with tempfile.TemporaryDirectory() as tmp:
+            missing = Path(tmp) / "summary.csv"
+            with mock.patch("sys.argv", ["plot_benchmark.py", "--summary", str(missing)]):
+                with self.assertRaises(SystemExit) as caught:
+                    module.main()
         self.assertEqual(caught.exception.code, 2)
 
 

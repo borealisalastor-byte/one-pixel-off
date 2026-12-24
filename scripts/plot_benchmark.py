@@ -76,7 +76,13 @@ def main():
     parser.add_argument("--summary", type=Path, default=Path("benchmark/summary.csv"))
     parser.add_argument("--out", type=Path, default=Path("docs/figures/robustness.png"))
     args = parser.parse_args()
-    draw(load(args.summary), args.out)
+    # A missing summary used to escape as a FileNotFoundError traceback; the
+    # usual cause is running the plot before benchmark.py.
+    try:
+        rows = load(args.summary)
+    except FileNotFoundError:
+        parser.error(f"no summary rows at {args.summary}; run benchmark.py first")
+    draw(rows, args.out)
 
 
 if __name__ == "__main__":
