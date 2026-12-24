@@ -3,7 +3,10 @@ const models=Object.fromEntries(Object.entries(BENCH.models).map(([name,m])=>[na
 const tiles=BENCH.examples.map(ex=>rgbTensor(Uint8Array.from(atob(ex.rgb), c=>c.charCodeAt(0))));
 const className=s=>s.replace(/([a-z])([A-Z])/g,'$1 $2');
 const pct=x=>(x*100).toFixed(1)+'%';
-let selected=BENCH.classes.indexOf('Forest');
+// 'Forest' is the shipped default tile; without it indexOf returns -1 and
+// BENCH.examples[-1] is undefined, which blanked the whole workbench.
+const forest=BENCH.classes.indexOf('Forest');
+let selected=forest<0?0:forest;
 let image=tiles[selected], label=BENCH.examples[selected].label, source=BENCH.examples[selected].filename;
 let uploadVersion=0;
 
