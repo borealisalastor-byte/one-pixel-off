@@ -113,7 +113,10 @@ def cap_per_class(parts, split):
         keep = []
         for label in torch.unique(y).tolist():
             keep.extend((y == label).nonzero().flatten()[:want].tolist())
-        order = torch.tensor(sorted(keep))
+        # torch.tensor([]) defaults to a float dtype, which cannot index a
+        # tensor; an empty bucket (a class with no tiles) used to raise
+        # IndexError instead of staying empty.
+        order = torch.tensor(sorted(keep), dtype=torch.long)
         trimmed.append((x[order], y[order], [files[i] for i in order.tolist()]))
     return trimmed
 

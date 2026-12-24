@@ -10,7 +10,7 @@ from torch import nn
 import benchmark
 import train_demo
 from benchmark import bootstrap, score
-from benchmark import pct, bootstrap, run_dataset, score
+from benchmark import cap_per_class, pct, bootstrap, run_dataset, score
 
 
 class Brightness(nn.Module):
@@ -46,6 +46,16 @@ class BootstrapTests(unittest.TestCase):
     def test_a_single_row_still_returns_an_interval(self):
         lo, hi = bootstrap(np.array([True, False]), np.array([True, True]), 20, 7)
         self.assertTrue(np.isfinite(lo).all())
+class CapPerClassTests(unittest.TestCase):
+    def test_an_empty_bucket_stays_empty(self):
+        # torch.tensor([]) is a float tensor and cannot index; a class with no
+        # tiles used to raise IndexError instead of staying empty.
+        parts = [(torch.zeros(0, 3, 8, 8), torch.zeros(0, dtype=torch.long), [])]
+        trimmed = cap_per_class(parts, [1, 1, 1])
+        self.assertEqual(trimmed[0][0].shape[0], 0)
+        self.assertEqual(trimmed[0][2], [])
+
+
 class RunDatasetTests(unittest.TestCase):
     def test_an_empty_seed_list_is_refused(self):
         with self.assertRaises(ValueError):
