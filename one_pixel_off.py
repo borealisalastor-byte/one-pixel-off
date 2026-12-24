@@ -165,6 +165,11 @@ def audit_samples(models, loader, *, preprocess=None):
                 ref = next(model.buffers(), None)
             devices[name] = ref.device if ref is not None else torch.device("cpu")
         for images, labels in loader:
+            # audit() refuses an empty batch up front; without the same guard
+            # `images.min()` below raises a RuntimeError from inside torch
+            # instead of the ValueError a caller can catch.
+            if images.numel() == 0:
+                raise ValueError("The evaluation loader yielded an empty batch")
             if images.ndim != 4 or images.size(1) != 3 or not images.is_floating_point():
                 raise ValueError("Expected floating-point images shaped (N, 3, H, W)")
             if not torch.isfinite(images).all() or images.min() < 0 or images.max() > 1:
