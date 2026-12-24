@@ -289,6 +289,14 @@ def main():
     if not [item.strip() for item in args.datasets.split(",") if item.strip()]:
         parser.error("--datasets needs at least one of " + ", ".join(DATASETS))
 
+    # An unknown name used to reach load_dataset() and raise a bare ValueError
+    # naming a path the user never typed; report the flag value instead.
+    unknown = [name for name in (item.strip() for item in args.datasets.split(","))
+               if name and name not in DATASETS]
+    if unknown:
+        parser.error("--datasets needs one of " + ", ".join(DATASETS)
+                     + " (got " + ", ".join(unknown) + ")")
+
     args.out.mkdir(parents=True, exist_ok=True)
     records, summaries = [], []
     for name in [item.strip() for item in args.datasets.split(",") if item.strip()]:
