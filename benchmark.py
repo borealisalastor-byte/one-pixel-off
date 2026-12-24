@@ -260,7 +260,12 @@ def main():
     if args.threads < 1:
         parser.error("--threads needs a positive count")
 
-    split = tuple(int(n) for n in args.split.split(","))
+    # A non-integer --split used to escape as a raw ValueError traceback from
+    # inside the generator; report it as the usage error it is.
+    try:
+        split = tuple(int(n) for n in args.split.split(","))
+    except ValueError:
+        parser.error("--split needs three comma-separated integers: train,val,test per class")
     if len(split) != 3 or min(split) < 1:
         parser.error("--split needs three positive counts: train,val,test per class")
     seeds = [train_demo.SEED + i for i in range(args.seeds)]

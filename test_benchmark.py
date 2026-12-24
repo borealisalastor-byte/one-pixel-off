@@ -61,6 +61,13 @@ class CliTests(unittest.TestCase):
                 benchmark.main()
         self.assertEqual(caught.exception.code, 2)
 
+    def test_a_non_integer_split_is_refused(self):
+        # int('abc') used to raise a bare ValueError traceback.
+        with mock.patch("sys.argv", ["benchmark.py", "--split", "abc"]):
+            with self.assertRaises(SystemExit) as caught:
+                benchmark.main()
+        self.assertEqual(caught.exception.code, 2)
+
 
 class MarkdownTests(unittest.TestCase):
     def test_missing_share_renders_as_a_dash(self):
