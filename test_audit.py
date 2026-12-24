@@ -57,6 +57,13 @@ class AuditTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             audit_samples({"test": Brightness()}, [])
 
+    def test_audit_samples_rejects_an_empty_batch(self):
+        # audit() refuses this up front; audit_samples() must fail the same way
+        # instead of letting torch raise a RuntimeError from images.min().
+        with self.assertRaises(ValueError):
+            audit_samples({"test": Brightness()},
+                          [(torch.empty(0, 3, 8, 8), torch.tensor([], dtype=torch.long))])
+
     def test_perturb_rejects_bad_shapes_and_types(self):
         image = torch.ones(1, 3, 4, 4)
         for bad in (torch.ones(3, 4, 4), torch.ones(1, 4, 4, 4), image.long()):
