@@ -254,6 +254,12 @@ def main():
     parser.add_argument("--smoke", action="store_true", help="tiny split, one epoch, one seed")
     args = parser.parse_args()
 
+    # train_demo.main() already refuses a non-positive thread count; without the
+    # same guard benchmark.py let torch raise "set_num_threads expects a
+    # positive integer" from the middle of a run.
+    if args.threads < 1:
+        parser.error("--threads needs a positive count")
+
     split = tuple(int(n) for n in args.split.split(","))
     if len(split) != 3 or min(split) < 1:
         parser.error("--split needs three positive counts: train,val,test per class")
