@@ -86,6 +86,14 @@ class CliTests(unittest.TestCase):
                 benchmark.main()
         self.assertEqual(caught.exception.code, 2)
 
+    def test_an_unknown_dataset_is_refused(self):
+        # An unknown name used to reach load_dataset() and raise a bare
+        # ValueError naming a path the user never typed.
+        with mock.patch("sys.argv", ["benchmark.py", "--datasets", "foo"]):
+            with self.assertRaises(SystemExit) as caught:
+                benchmark.main()
+        self.assertEqual(caught.exception.code, 2)
+
 
 class MarkdownTests(unittest.TestCase):
     def test_a_non_numeric_share_renders_as_a_dash(self):
