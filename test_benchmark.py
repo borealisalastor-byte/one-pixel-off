@@ -88,6 +88,12 @@ class CliTests(unittest.TestCase):
 
 
 class MarkdownTests(unittest.TestCase):
+    def test_a_non_numeric_share_renders_as_a_dash(self):
+        # np.isnan('x') raises a TypeError; a share that is not a number has
+        # nothing to format and must read as missing, not crash the table.
+        for value in ("x", [], {}, object()):
+            self.assertEqual(pct(value), "—")
+
     def test_missing_share_renders_as_a_dash(self):
         self.assertEqual(pct(float("nan")), "—")
         self.assertEqual(pct(None), "—")

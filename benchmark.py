@@ -217,8 +217,14 @@ def run_dataset(name, cache, split, seeds, epochs, iterations, threads):
 
 
 def pct(value):
-    """Render a share, or an em dash when there is no sample behind it."""
-    return "—" if value is None or np.isnan(value) else f"{value:.1%}"
+    """Render a share, or an em dash when there is no sample behind it.
+
+    A non-numeric value has no share to render either, and `np.isnan` raises a
+    TypeError on one instead of producing the dash.
+    """
+    if not isinstance(value, (int, float, np.integer, np.floating)):
+        return "—"
+    return "—" if np.isnan(value) else f"{value:.1%}"
 
 
 def write_markdown(path, summaries, meta):
