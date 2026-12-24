@@ -77,7 +77,11 @@ def eurosat_parts(archive, split):
                     bucket.append((pixels, label, Path(files[index]).name))
                 start += want
     parts = []
-    for bucket in buckets:
+    for label, bucket in enumerate(buckets):
+        # zip(*[]) is empty, so a class with no tiles in one split used to fail
+        # with "not enough values to unpack" instead of naming the class.
+        if not bucket:
+            raise ValueError(f"{classes[label]} has no tiles in this split; lower --split")
         images, labels, filenames = zip(*bucket)
         x = torch.from_numpy(np.stack(images)).permute(0, 3, 1, 2).contiguous().float()/255
         parts.append((x, torch.tensor(labels), filenames))
