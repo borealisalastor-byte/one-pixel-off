@@ -1,11 +1,13 @@
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import numpy as np
 
 import torch
 from torch import nn
 
+import benchmark
 import train_demo
 from benchmark import bootstrap, score
 from benchmark import pct, bootstrap, run_dataset, score
@@ -48,6 +50,16 @@ class RunDatasetTests(unittest.TestCase):
     def test_an_empty_seed_list_is_refused(self):
         with self.assertRaises(ValueError):
             run_dataset("fashion", Path("cache"), (1, 1, 1), [], 1, 10, 1)
+
+
+class CliTests(unittest.TestCase):
+    def test_a_non_positive_thread_count_is_refused(self):
+        # benchmark.py used to reach torch.set_num_threads(0) and fail with a
+        # RuntimeError instead of a usage error.
+        with mock.patch("sys.argv", ["benchmark.py", "--threads", "0"]):
+            with self.assertRaises(SystemExit) as caught:
+                benchmark.main()
+        self.assertEqual(caught.exception.code, 2)
 
 
 class MarkdownTests(unittest.TestCase):
